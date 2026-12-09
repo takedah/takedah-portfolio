@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib/core';
+import { AwsSolutionsChecks } from 'cdk-nag';
 import { CertificateStack } from '../lib/certificate-stack';
 import { config } from '../lib/config';
 import { SiteStack } from '../lib/site-stack';
@@ -24,3 +25,8 @@ new SiteStack(app, 'PortfolioSite', {
   githubRepository: config.githubRepository,
   githubEnvironment: config.githubEnvironment,
 });
+
+// CDK_NAG=1 のときだけ、合成時に cdk-nag の AwsSolutions のルールで検査する
+if (process.env.CDK_NAG === '1') {
+  cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));
+}
