@@ -26,7 +26,5 @@ new SiteStack(app, 'PortfolioSite', {
   githubEnvironment: config.githubEnvironment,
 });
 
-// CDK_NAG=1 のときだけ、合成時に cdk-nag の AwsSolutions のルールで検査する
-if (process.env.CDK_NAG === '1') {
-  cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));
-}
+// 合成のたびに cdk-nag の AwsSolutions のルールで検査する。承認していない違反があると、合成は失敗する
+cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));

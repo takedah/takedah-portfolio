@@ -16,15 +16,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # 依存パッケージを動かすビルドとテストは、AWS のロールを引き受けられないジョブで実行する
+  build:
     runs-on: ubuntu-latest
-    environment: production
+    timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write
-    env:
-      S3_BUCKET: ${{ vars.S3_BUCKET }}
-      DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
     defaults:
       run:
         working-directory: web
@@ -47,6 +44,107 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
 
+      # uses: のステップには working-directory が効かないので、リポジトリの最上位からのパスで指定する
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: site-dist
+          path: web/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # 同じ実行でテストに通った成果物だけを配置する。リポジトリのコードと npm のパッケージは動かさない
+  deploy:
+    needs: build
+    # Environment のブランチの制限に加えて、main 以外からの実行を止める
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-dist
+          path: dist
+
+      # index.html と、そこからルート相対で参照するファイルがそろっていることを、配置の前に確かめる
+      # 参照は HTML として読んで取り出し、ブラウザが求める S3 のキーが dist/ のファイル名と一致するかを、正規化せずに比べる
+      - name: Check build output
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          from html.parser import HTMLParser
+          from urllib.parse import unquote, urlsplit
+
+
+          class References(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.urls = []
+
+              def handle_starttag(self, tag, attrs):
+                  for name, value in attrs:
+                      if name in ('src', 'href') and value and value.strip():
+                          self.urls.append(value.strip())
+
+
+          def fail(error):
+              raise error
+
+
+          dist = os.path.realpath('dist')
+          index = os.path.join(dist, 'index.html')
+          if not os.path.isfile(index) or os.path.getsize(index) == 0:
+              print('::error::dist/index.html がないか、空です')
+              sys.exit(1)
+
+          # 成果物のファイルを S3 のキーの形で集める。読めないディレクトリがあれば止める
+          files = set()
+          links = []
+          for root, dirs, names in os.walk(dist, onerror=fail):
+              for name in dirs + names:
+                  if os.path.islink(os.path.join(root, name)):
+                      links.append(os.path.relpath(os.path.join(root, name), dist))
+              for name in names:
+                  files.add(os.path.relpath(os.path.join(root, name), dist).replace(os.sep, '/'))
+
+          parser = References()
+          with open(index, encoding='utf-8') as f:
+              parser.feed(f.read())
+          parser.close()
+
+          errors = []
+          # aws s3 sync はシンボリックリンクの先をたどるので、配置するファイルと確かめたファイルがずれないように止める
+          for link in links:
+              errors.append(f'シンボリックリンクがあります: {link}')
+          paths = set()
+          for url in parser.urls:
+              # ブラウザは URL の \ を / と同じに扱うので、/\ で始まる参照もほかのホストを指す
+              if url.startswith(('//', '/\\')):
+                  errors.append(f'ほかのホストへの参照があります: {url}')
+              elif url.startswith('/'):
+                  paths.add(unquote(urlsplit(url).path))
+          if not paths:
+              errors.append('ルート相対の参照がありません')
+          # CloudFront は余分な / を取り除かずにパスをオリジンに渡すので、参照のパスとファイル名が文字どおり一致するかを比べる（. や .. を含む参照も一致しないものとして扱う）
+          for path in sorted(paths):
+              if path[1:] not in files:
+                  errors.append(f'参照する {path} と同じ名前のファイルが dist/ にありません')
+
+          for error in errors:
+              print(f'::error::dist/index.html: {error}')
+          if errors:
+              sys.exit(1)
+          print(f'dist/index.html が参照するファイル: {len(paths)} 件')
+          PY
+
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -65,13 +163,77 @@ jobs:
         run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
 
       # 今のビルドで使わないアセットのうち、30 日より前に置いたものだけを消す
+      # 一覧の取得と解析がすべて成功してから消し始める。キーは JSON のまま扱い、改行や空白で区切らない
       - name: Remove expired assets
+        shell: bash
         run: |
-          cutoff=$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%S)
-          aws s3api list-objects-v2 --bucket "$S3_BUCKET" --prefix assets/ --output json \
-            | jq -r --arg cutoff "$cutoff" '.Contents // [] | .[] | select(.LastModified < $cutoff) | .Key' \
-            | while read -r key; do
-                if [ ! -e "dist/$key" ]; then
-                  aws s3 rm "s3://$S3_BUCKET/$key"
-                fi
-              done
+          work=$(mktemp -d "$RUNNER_TEMP/expired-assets.XXXXXX")
+          aws s3api list-objects-v2 --bucket "$S3_BUCKET" --prefix assets/ --output json > "$work/objects.json"
+          python3 - "$work" <<'PY'
+          import json
+          import os
+          import sys
+          from datetime import datetime, timedelta, timezone
+
+          work = sys.argv[1]
+          with open(os.path.join(work, 'objects.json'), encoding='utf-8') as f:
+              text = f.read()
+          # オブジェクトがないとき、AWS CLI は何も出力しないことがある
+          contents = json.loads(text).get('Contents', []) if text.strip() else []
+
+          def fail(error):
+              raise error
+
+
+          # 今のビルドのアセットを S3 のキーの形にする。S3 のキーとは、パスを正規化せずに文字列のまま比べる
+          # 読めないディレクトリがあると今のファイルを消してしまうので、そのときは何も消さずに止める
+          current = set()
+          for root, _dirs, files in os.walk('dist/assets', onerror=fail):
+              for name in files:
+                  current.add(os.path.relpath(os.path.join(root, name), 'dist').replace(os.sep, '/'))
+          if not current:
+              sys.exit('dist/assets/ にファイルがありません')
+
+          cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+          keys = []
+          for obj in contents:
+              key = obj['Key']
+              if not key.startswith('assets/'):
+                  sys.exit(f'assets/ の外のキーが一覧にあります: {key!r}')
+              if datetime.fromisoformat(obj['LastModified']) >= cutoff:
+                  continue
+              if key in current:
+                  continue
+              keys.append(key)
+
+          # DeleteObjects は 1 回に 1,000 キーまで
+          for start in range(0, len(keys), 1000):
+              batch = keys[start:start + 1000]
+              # 消す直前にもう一度、すべて assets/ の下にあることを確かめる
+              if not all(key.startswith('assets/') for key in batch):
+                  sys.exit('assets/ の外のキーを消そうとしています')
+              with open(os.path.join(work, f'delete-{start // 1000:04d}.json'), 'w', encoding='utf-8') as f:
+                  json.dump({'Objects': [{'Key': key} for key in batch], 'Quiet': False}, f)
+          print(f'消すアセット: {len(keys)} 件')
+          PY
+          for batch in "$work"/delete-*.json; do
+            [ -e "$batch" ] || continue
+            aws s3api delete-objects --bucket "$S3_BUCKET" --delete "file://$batch" --output json > "$batch.result"
+            # 応答が成功でも、キーごとの失敗は Errors に入る
+            python3 - "$batch" "$batch.result" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding='utf-8') as f:
+              requested = {item['Key'] for item in json.load(f)['Objects']}
+          with open(sys.argv[2], encoding='utf-8') as f:
+              text = f.read()
+          result = json.loads(text) if text.strip() else {}
+          errors = result.get('Errors', [])
+          deleted = {item['Key'] for item in result.get('Deleted', [])}
+          if errors:
+              sys.exit(f'消せなかったアセットがあります: {errors}')
+          if deleted != requested:
+              sys.exit(f'消したアセットが頼んだものと合いません: {len(deleted)} 件 / {len(requested)} 件')
+          PY
+          done

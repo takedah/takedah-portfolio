@@ -7,7 +7,7 @@ takedah のポートフォリオサイトです。React、TypeScript、Vite で�
 | ディレクトリ | 内容 |
 |---|---|
 | `web/` | サイト。`e2e/` に Playwright のテスト |
-| `infra/` | CDK のアプリ。設定は `lib/config.ts`、CSP は `lib/content-security-policy.ts` |
+| `infra/` | CDK のアプリ。設定は `lib/config.ts`、CSP は `lib/content-security-policy.ts`、CSP 以外の追加のヘッダーは `lib/custom-response-headers.ts` |
 | `.github/` | ワークフロー（`ci.yml`、`deploy.yml`）と Dependabot の設定 |
 | `docs/` | 構成図の元データ（`architecture.drawio`）と、セキュリティレビューの規約（`security-review.md`） |
 
@@ -17,21 +17,21 @@ takedah のポートフォリオサイトです。React、TypeScript、Vite で�
 
 ```sh
 (cd web && npm run lint && npm run build)
-(cd web && npm run test:e2e)        # ビルドしてから Playwright を実行する
-(cd infra && npm run build && npm test)
-(cd infra && npm run check:nag)     # cdk-nag の検査。承認していない違反があると終了コード 1
-(cd infra && npx cdk synth --quiet)
+(cd web && npm run test:e2e)              # ビルドしてから Playwright を実行する
+(cd infra && npm run build && npm test)   # cdk-nag の検査も含む
+(cd infra && npm run check:nag)           # cdk-nag の違反の一覧を出す。承認していない違反があると終了コード 1
+(cd infra && npx cdk synth --quiet)       # 合成のたびに cdk-nag で検査し、承認していない違反があると失敗する
 ```
 
 実行環境には次の制約があります。
 
 - `web` の `npm run test:e2e` は、プレビューサーバーが `127.0.0.1:4173` で待ち受けるので、ローカルのポートを使えない環境では動きません。
-- `infra` の `npx cdk synth` は、`cdk.json` の `app` が `tsx` の CLI を起動し、`tsx` が UNIX ソケットで待ち受けるので、それを許さない環境では動きません。`npm run check:nag` は `node --import tsx` で動かすので、ソケットを使いません。
+- `infra` の `npx cdk synth` は、`cdk.json` の `app` が `tsx` の CLI を起動し、`tsx` が UNIX ソケットで待ち受けるので、それを許さない環境では動きません。`npm test` と `npm run check:nag` はソケットを使わないので、cdk-nag の検査はこの 2 つで確かめられます。
 - `npm ci`、`npm install`、`npm audit` は外部と通信します。
 
 ## 変更するときに守ること
 
-- CSP は `'self'` だけを許可し、`'unsafe-inline'`、`'unsafe-eval'`、外部のオリジンを足さない。CSP は `infra/lib/content-security-policy.ts` だけで定義し、CloudFront と Playwright のテストで同じものを使う。
+- CSP は `'self'` だけを許可し、`'unsafe-inline'`、`'unsafe-eval'`、外部のオリジンを足さない。CSP は `infra/lib/content-security-policy.ts` だけで、CSP 以外の追加のヘッダーは `infra/lib/custom-response-headers.ts` だけで定義し、CloudFront と Playwright のテストで同じものを使う。この 2 つのファイルは web からも読み込むので、aws-cdk-lib を import しない。
 - `index.html` にインラインのスクリプトとスタイルを書かない。外部の CDN からスクリプト、スタイル、フォントを読み込まない。
 - `dangerouslySetInnerHTML`、`innerHTML`、`eval`、`new Function` などの、文字列を HTML やコードとして扱う API を使わない。リンクの URL は `https:` か同じサイトの中のパスにする。
 - `localStorage` に機密情報を置かない。読み出した値は許可した値だけを受け付ける。
@@ -40,7 +40,7 @@ takedah のポートフォリオサイトです。React、TypeScript、Vite で�
 - デプロイ用ロールの信頼ポリシーの `aud` と、オーナー ID・リポジトリ ID・Environment を含む `sub` の条件を変えない。ロールの権限はデプロイに要るアクションと対象のリソースだけにする。
 - GitHub Actions の Action はコミットの完全な SHA で固定し、`permissions` は最小にし、`actions/checkout` には `persist-credentials: false` を付ける。`run:` の中で `${{ ... }}` を直接展開せず、`env:` で渡す。
 - cdk-nag の違反の承認（`Validations.of(...).acknowledge(...)`）と、リスク受容の台帳への追記は、合意を得てから行う。合意する前の受容の候補はレビューのレポートに書く。承認は、違反が出たリソースにだけ付ける（`docs/security-review.md` の 3.1）。
-- インフラ、CSP、ワークフローを変えたら、`infra` の `npm test` と `npm run check:nag` を実行する。
+- インフラ、CSP、ワークフローを変えたら、`infra` の `npm test` と `npm run check:nag` を実行する。cdk-nag は合成とテストで毎回動くので、違反を承認しないまま残すと CI が失敗する。
 
 ## セキュリティレビュー
 

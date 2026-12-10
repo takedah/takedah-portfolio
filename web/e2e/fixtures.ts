@@ -1,14 +1,21 @@
 import { expect, test as base } from '@playwright/test'
 import { contentSecurityPolicy } from '../../infra/lib/content-security-policy'
+import { customResponseHeaders } from '../../infra/lib/custom-response-headers'
+
+// response.headers() のヘッダーの名前は小文字なので、足すヘッダーの名前も小文字にそろえる
+const productionHeaders = {
+  'content-security-policy': contentSecurityPolicy,
+  ...Object.fromEntries(Object.entries(customResponseHeaders).map(([name, value]) => [name.toLowerCase(), value])),
+}
 
 export const test = base.extend<{ problems: string[] }>({
   page: async ({ page }, provide) => {
-    // 本番の CloudFront と同じ CSP を、すべての応答に付ける
+    // 本番の CloudFront と同じ CSP とカスタムヘッダーを、すべての応答に付ける
     await page.route('**/*', async (route) => {
       const response = await route.fetch()
       await route.fulfill({
         response,
-        headers: { ...response.headers(), 'content-security-policy': contentSecurityPolicy },
+        headers: { ...response.headers(), ...productionHeaders },
       })
     })
     await provide(page)

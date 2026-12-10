@@ -2,7 +2,7 @@
 // ビルドした index.html にはインラインのスクリプトとスタイルがないので、CSP は 'self' だけで足りる
 export const contentSecurityPolicy = [
   "default-src 'self'",
-  "base-uri 'self'",
+  "base-uri 'none'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'none'",

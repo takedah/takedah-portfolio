@@ -22,8 +22,8 @@ export const flows: Flow[] = [
   {
     title: 'デプロイの流れ',
     steps: [
-      'main ブランチに push すると、GitHub Actions が production Environment で lint、ビルド、Playwright のテストを実行します。',
-      'テストに通ると、GitHub Actions は OIDC でデプロイ用の IAM ロールを引き受け、S3 にファイルを配置して CloudFront のキャッシュを無効化します。',
+      'main ブランチに push すると、GitHub Actions が lint、ビルド、Playwright のテストを実行します。このジョブは AWS のロールを引き受けられません。',
+      'テストに通ったビルドは、production Environment で動く別のジョブが受け取ります。このジョブは OIDC でデプロイ用の IAM ロールを引き受け、S3 にファイルを配置して CloudFront のキャッシュを無効化します。',
     ],
   },
   {
@@ -51,7 +51,7 @@ export const designPoints: DesignPoint[] = [
     icon: ShieldCheck,
     title: 'セキュリティヘッダー',
     description:
-      "CSP では読み込み元を 'self' だけに限り、unsafe-inline などの例外は使いません。HSTS、X-Frame-Options: DENY、nosniff も付けています。オリジンの S3 が返す Server ヘッダーは取り除いています。",
+      "CSP では読み込み元を 'self' だけに限り、unsafe-inline などの例外は使わず、base-uri も 'none' にしています。HSTS、X-Frame-Options: DENY、nosniff に加えて、使わないブラウザの機能を止める Permissions-Policy と、ほかのオリジンから切り離す Cross-Origin-Opener-Policy と Cross-Origin-Resource-Policy も付けています。オリジンの S3 が返す Server ヘッダーの値は、閲覧者に返しません。",
   },
   {
     icon: KeyRound,
@@ -63,6 +63,6 @@ export const designPoints: DesignPoint[] = [
     icon: FlaskConical,
     title: 'IaC とテスト',
     description:
-      '証明書（us-east-1）とサイト（東京）の 2 つのスタックを CDK で管理しています。CDK のテストではデプロイ用ロールの権限、バケットポリシー、セキュリティヘッダーが意図したとおりで、余分な許可が入っていないことを確かめています。サイトは本番と同じ CSP の下で Playwright のテストをデスクトップとスマートフォンの画面サイズで通してから配置します。',
+      '証明書（us-east-1）とサイト（東京）の 2 つのスタックを CDK で管理しています。CDK のテストではデプロイ用ロールの権限、バケットポリシー、セキュリティヘッダーが意図したとおりで、余分な許可が入っていないことを確かめています。サイトは本番と同じ CSP と追加のヘッダーの下で Playwright のテストをデスクトップとスマートフォンの画面サイズで通してから配置します。',
   },
 ]

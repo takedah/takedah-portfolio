@@ -54,11 +54,11 @@ AWS Well-Architected Framework の質問と OWASP HTTP Headers Cheat Sheet は�
 | ID | 確かめること | 根拠 | 主な確認先 |
 |---|---|---|---|
 | WEB-01 | CSP は `'self'` だけを許可し、`'unsafe-inline'`、`'unsafe-eval'`、ワイルドカード、外部のオリジンを含めない | ASVS V3.4.3（CSP で読み込む元を限る）。`'self'` だけに限るのは独自。参考：HTTP Headers Cheat Sheet（Content-Security-Policy） | `infra/lib/content-security-policy.ts` |
-| WEB-02 | CSP に `object-src 'none'`、`frame-ancestors 'none'`、`form-action 'none'`、`base-uri 'self'`、`upgrade-insecure-requests` を含める | ASVS V3.4.3（`object-src`。`base-uri` は `'none'` を求める）、V3.4.6（`frame-ancestors`）。`form-action` と `upgrade-insecure-requests` は独自 | 同上、`infra/test/infra.test.ts` |
+| WEB-02 | CSP に `object-src 'none'`、`base-uri 'none'`、`frame-ancestors 'none'`、`form-action 'none'`、`upgrade-insecure-requests` を含める | ASVS V3.4.3（`object-src`、`base-uri`）、V3.4.6（`frame-ancestors`）。`form-action` と `upgrade-insecure-requests` は独自 | 同上、`infra/test/infra.test.ts` |
 | WEB-03 | CSP の文字列は 1 か所で定義し、CloudFront のレスポンスヘッダーポリシーと Playwright のテストの両方で使う。テストで CSP の違反が 0 件である | 独自（WEB-01、WEB-02 の検証） | `infra/lib/site-stack.ts`、`web/e2e/fixtures.ts` |
 | WEB-04 | HSTS を 1 年以上で付ける。`includeSubDomains`（このホストの下のサブドメインに効く）と `preload` を付けるかどうかを判断している | ASVS V3.4.1（1 年以上。L2 以上はサブドメインにも適用）、V3.7.4（preload、L3）。参考：HTTP Headers Cheat Sheet（Strict-Transport-Security） | `infra/lib/site-stack.ts` |
 | WEB-05 | `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy` を付ける。オリジン（S3）の `Server` ヘッダーの値を閲覧者に返さない（CloudFront は自分の `Server: CloudFront` を付ける） | ASVS V3.4.4（nosniff）、V3.4.5（Referrer-Policy）。`X-Frame-Options` と `Server` は独自。参考：ASVS V3.4.6（X-Frame-Options は古い仕組み）、V13.4.6、HTTP Headers Cheat Sheet | `infra/lib/site-stack.ts` |
-| WEB-06 | `Permissions-Policy`、`Cross-Origin-Opener-Policy`、`Cross-Origin-Resource-Policy` などのほかのヘッダーを付けるかどうかを判断している。付けるときは、Playwright のテストでも同じヘッダーを付けて確かめる | ASVS V3.4.8（COOP、L3）。参考：V3.5.8（CORP。認証の要るリソースが対象）、HTTP Headers Cheat Sheet | `infra/lib/site-stack.ts`、`web/e2e/fixtures.ts` |
+| WEB-06 | `Permissions-Policy`、`Cross-Origin-Opener-Policy`、`Cross-Origin-Resource-Policy` などのほかのヘッダーを付けるかどうかを判断している。付けるヘッダーの値は CSP と同じく 1 か所で定義し、CloudFront のレスポンスヘッダーポリシーと Playwright のテストの両方で使う | ASVS V3.4.8（COOP、L3）。参考：V3.5.8（CORP。認証の要るリソースが対象）、HTTP Headers Cheat Sheet | `infra/lib/custom-response-headers.ts`、`infra/lib/site-stack.ts`、`web/e2e/fixtures.ts` |
 | WEB-07 | `dangerouslySetInnerHTML`、`innerHTML`、`outerHTML`、`insertAdjacentHTML`、`document.write`、`eval`、`new Function`、文字列を渡す `setTimeout` を使わない | ASVS V3.2.2。参考：V1.2 | `web/src/` |
 | WEB-08 | リンクの URL は `https:` か同じサイトの中のパスだけで、`javascript:` や `data:` を使わない。外部から受け取った値を URL にしない | 独自。参考：ASVS V1.2.2（URL を動的に組み立てるときの要件） | `web/src/data/`、`web/src/sections/` |
 | WEB-09 | 外部へのリンクを `target="_blank"` で開くときは `rel="noopener noreferrer"` を付ける | 独自 | `web/src/` |
@@ -94,7 +94,7 @@ FSBP の IAM.1 と IAM.21 は顧客管理ポリシーだけを評価し、イン
 | AWS-17 | GitHub Actions からは OIDC でロールを引き受け、長期のアクセスキーを使わない | 独自。参考：Well-Architected SEC02（ID の管理） | 同上、`.github/workflows/deploy.yml` |
 | AWS-18 | ロールの信頼ポリシーは、`aud` を `sts.amazonaws.com` に、`sub` をオーナー ID とリポジトリ ID を含むリポジトリと production の Environment に、`StringEquals` で固定する | 独自。参考：Well-Architected SEC03（アクセス許可の管理） | `infra/lib/site-stack.ts`、`infra/lib/config.ts` |
 | AWS-19 | デプロイ用ロールの権限は、このバケットへの配置・削除・一覧と、このディストリビューションの無効化だけにする。`*` のアクションや AWS 管理ポリシーを付けない | AwsSolutions-IAM4（AWS 管理ポリシー）、AwsSolutions-IAM5（ワイルドカード）。対象を配置・削除・一覧・無効化に限るのは独自。参考：FSBP IAM.1、IAM.21（このロールのインラインポリシーは評価の対象外）、Well-Architected SEC03 | 同上 |
-| AWS-20 | cdk-nag（`npm run check:nag`）の結果に、承認していない違反がないか、台帳に理由のある承認だけがある | cdk-nag `AwsSolutionsChecks` | `infra/scripts/check-nag.ts` |
+| AWS-20 | cdk-nag の結果に、承認していない違反がないか、台帳に理由のある承認だけがある。cdk-nag は `npx cdk synth`、`npm test`、`npm run check:nag` で毎回動き、承認していない違反があると失敗する | cdk-nag `AwsSolutionsChecks` | `infra/bin/infra.ts`、`infra/test/infra.test.ts`、`infra/scripts/check-nag.ts` |
 | AWS-21 | バケットで ACL を使わない（オブジェクトの所有者をバケットの所有者に固定する） | FSBP S3.12 | `infra/lib/site-stack.ts`（テンプレートに明示がなければコード外） |
 | AWS-22 | オリジンのフェイルオーバーを使うかどうかを判断している | FSBP CloudFront.4 | `infra/lib/site-stack.ts` |
 | AWS-23 | バケットに書き込める主体（バケットポリシーと、同じアカウントの IAM の主体に付いたポリシーの両方）と、書き込みの記録（CloudTrail の S3 のデータイベント）を把握している（コード外） | 独自。参考：Security Hub S3.22（FSBP には含まれない）、Well-Architected SEC03、SEC04 | AWS アカウントの設定 |
@@ -118,7 +118,7 @@ FSBP の IAM.1 と IAM.21 は顧客管理ポリシーだけを評価し、イン
 | CICD-10 | Dependabot で `github-actions` と両方の npm を更新し、`cooldown` を設定する。`cooldown` が効くのはバージョン更新だけで、セキュリティ更新と手動の lock ファイルの更新には効かないことを踏まえて判断する | 独自、CICD-SEC-3 | `.github/dependabot.yml` |
 | CICD-11 | `npm audit` の結果を確かめ、許容した脆弱性は台帳に、アドバイザリ、依存元、理由、見直す条件を残す。修正したら、`npm ls` でバージョンを確かめ、`npm audit` をもう一度実行してアラートが消えたことを確かめる | 独自、CICD-SEC-3。参考：ASVS V15.2.1（文書にした更新と修正の期限を守る） | `web/`、`infra/`、README の運用メモ |
 | CICD-12 | 秘密情報（アクセスキー、トークン、`.env`）を、リポジトリとビルドの成果物に含めない | 独自、CICD-SEC-6 | リポジトリ全体、`web/dist/` |
-| CICD-13 | デプロイする成果物は、同じワークフローの実行でテストに通ったビルドだけにする。`aws s3 sync --delete` の前に、`index.html` と、そこから参照するアセットがそろっていることを確かめる | 独自、CICD-SEC-9 | `.github/workflows/deploy.yml` |
+| CICD-13 | デプロイする成果物は、同じワークフローの実行でテストに通ったビルドだけにする。`aws s3 sync --delete` の前に、`index.html` と、そこから参照するファイルが `dist/` の中にそろっていることを確かめる。確かめる範囲（直接の参照、CSS と JavaScript からの参照、どこからも直接参照されない公開のファイル）を把握している | 独自、CICD-SEC-9 | `.github/workflows/deploy.yml` |
 | CICD-14 | サイトの内容が書き換えられたときの戻し方を決めている。ハッシュ付きのファイルは `immutable` で 1 年キャッシュされ、CloudFront の無効化では閲覧者のブラウザのキャッシュは消えないことを踏まえる | 独自。参考：Well-Architected SEC10（インシデントへの対応） | `.github/workflows/deploy.yml` |
 
 ## 3. リスク受容の台帳
@@ -127,12 +127,21 @@ FSBP の IAM.1 と IAM.21 は顧客管理ポリシーだけを評価し、イン
 
 | 項目 | 関連する指標・ルール ID | 理由 | 見直す条件 |
 |---|---|---|---|
-| aws-cdk-lib と typescript-eslint が依存する minimatch の脆弱性のアラートのうち、修正版が 11.0.1 のもの（2026-12-09 の `npm audit` では GHSA-g3hv-75wg-m249） | CICD-11、npm audit（minimatch） | aws-cdk-lib と typescript-eslint が、修正版の 11 に対応していない（README の運用メモ） | `npm ls minimatch` で、これらのパッケージの minimatch が修正版（11.0.1 以降）に上がったとき。上がったら `npm audit` でアラートが消えたことを確かめる |
+| S3 のサーバーアクセスログを取らない | AWS-05、FSBP S3.9、AwsSolutions-S1 | 公開するファイルだけを置くバケットで、中身は Git のコミットからビルドし直せる | 書き込める主体や経路を増やすとき |
+| CloudFront のアクセスログを取らない | AWS-09、FSBP CloudFront.5、AwsSolutions-CFR3 | 静的な公開情報だけを配信し、利用者のデータを扱わない。CloudFront の標準のメトリクスで傾向は見られる | フォームや API など、利用者からの入力を受ける機能を加えるとき |
+| AWS WAF を使わない | AWS-10、FSBP CloudFront.6、AwsSolutions-CFR2 | 静的なファイルだけを配信し、オリジンへの入力がない。WAF の月額の費用に見合う効果がない | オリジンに API や動的な処理を加えるとき、または転送量の異常な増加が起きたとき |
+| 地域による配信の制限を使わない | AWS-14、AwsSolutions-CFR1 | 誰にでも公開するサイトで、配信する地域を限る理由がない | 地域によって配信できない内容を載せるとき |
+| デプロイ用ロールの配置と削除の対象を、バケットの全オブジェクト（`バケット/*`）にする | AWS-19、AwsSolutions-IAM5[Resource::<Bucket83908E77.Arn>/*] | aws s3 sync --delete と古いアセットの削除は、ビルドの全ファイルを置き、不要なファイルを消すので、バケットの全オブジェクトを対象にする必要がある。アクションは配置と削除だけに限っている | デプロイの方法を `aws s3 sync` 以外に変えるとき、またはロールに別のアクションを足すとき |
+| HSTS に `preload` を付けない | WEB-04、ASVS V3.7.4 | preload のリストには `morori.jp` のような登録できるドメインの単位で載るので、このサイトのホストだけでは決められない | `morori.jp` のすべてのホストを HTTPS だけで配信すると決めたとき |
+| バケットのバージョニングを有効にしない | AWS-06、参考：Security Hub S3.14 | 中身は Git のコミットからビルドして再デプロイすれば戻せる | ビルドから作り直せないファイルを置くとき |
+| オリジンのフェイルオーバーを使わない | AWS-22、FSBP CloudFront.4 | オリジンは 1 つの S3 バケットで、フェイルオーバーには別のバケットへの複製が要る。個人のポートフォリオで、そこまでの可用性は要らない | 可用性の目標を決めるとき |
+| 依存パッケージが侵害されたときに、テストに通った成果物を経由してサイトの内容を書き換えたり消したりされるリスク | CICD-09、CICD-13 | ビルドのジョブは AWS のロールを引き受けられず、デプロイのジョブは依存パッケージを動かさない。依存パッケージは lock ファイルで固定している。成果物の書き換えまで見つける仕組みは、個人の静的なサイトには重い。書き換えられたら 5 章のとおりに戻す | 依存パッケージの侵害が公表されたとき、依存パッケージを大きく増やすとき、またはサイトで利用者の入力や認証を扱うとき |
+| 配置の前の確認を、`index.html` が直接参照するファイルに限る | CICD-13 | CSS と JavaScript から参照するファイルの欠けは、ビルドのジョブの Playwright のテスト（400 以上の応答を失敗にする）で見つかる。悪意のある書き換えは、上の行で扱う | テストで読み込まないファイルを配信するとき、または `web/public/` の固定名のファイルを増やすとき |
+| aws-cdk-lib 2.278.0 が同梱する minimatch 11.0.9 の GHSA-3924-r96c-gp9w（low） | CICD-11、npm audit | 合成のときだけに使い、パターンは CDK とこのリポジトリのコードで決まる。外部から受け取った値を渡さない | aws-cdk-lib が minimatch 11.0.10 以降を同梱したとき |
+| jest が依存する glob の脆弱性（moderate）。glob 10.5.0 は GHSA-3g3m-2fjr-6pw4 と GHSA-c6wh-w8c3-cv3g、glob 13.0.7 は GHSA-qxr8-q827-836c と GHSA-c6wh-w8c3-cv3g | CICD-11、npm audit | jest の中だけで使い、パターンと探すディレクトリはこのリポジトリの設定で決まる。`ignore` のパターンに外部の値を渡さず、作業ディレクトリのパスに `{}` を含まない | jest の glob が 14.0.6 以降に上がったとき |
+| jest が依存する minimatch 10.2.6、9.0.9 の GHSA-g3hv-75wg-m249、GHSA-c859-jr93-m5j4（moderate） | CICD-11、npm audit | jest の中だけで使い、パターンは `infra/jest.config.js` などこのリポジトリの設定で決まる | jest の minimatch が 11.0.10 以降に上がったとき（GHSA-c859-jr93-m5j4 の修正版は 11.0.8 だが、11.0.6〜11.0.9 には GHSA-3924-r96c-gp9w がある） |
 
-この行は README の運用メモに書かれた範囲だけを対象にします。次のものはこの行に含めず、合意してから別の行にします。
-
-- ほかのパッケージ（eslint、jest など）を経由する minimatch のアラート
-- 修正版が 11.0.1 より後のアドバイザリ。11.0.1 以降のバージョンにも影響するものがある（2026-12-09 の `npm audit` では、GHSA-c859-jr93-m5j4 が 11.0.7 まで、GHSA-3924-r96c-gp9w が 11.0.6〜11.0.9 に影響する）
+依存パッケージの行は、2026-12-10 の `npm audit` と `npm ls` の結果をもとにしています（アラートは `infra/` だけで、`web/` は 0 件）。見直す条件に当たったら、`npm audit` をもう一度実行してアラートが消えたことを確かめ、行を外します。ここにないアラートが出たら、合意してから行を足します。
 
 ### 3.1 cdk-nag の承認との対応
 
@@ -140,7 +149,7 @@ cdk-nag の違反を承認するときは、次のとおりにします。
 
 1. レビューのレポートに、受容の候補として理由と見直す条件の案を書く。
 2. 合意したら、この台帳に行を足す。関連するルール ID には cdk-nag のルール ID（`AwsSolutions-S1` など）を書く。
-3. CDK のコードで、違反が出たコンストラクトに `cdk.Validations.of(construct).acknowledge({ id, reason })` を付ける。`id` は台帳のルール ID、`reason` は台帳の「理由」と同じ内容にする。CDK の検証レポートは `AwsSolutions::AwsSolutions-S1` の形の ID を案内するが、この形では `npm run check:nag` の違反が消えないので使わない。
+3. CDK のコードで、違反が出たコンストラクトに `cdk.Validations.of(construct).acknowledge({ id, reason })` を付ける。`id` は台帳のルール ID、`reason` は台帳の「理由」と同じ内容にする。CDK の検証レポートは `AwsSolutions::AwsSolutions-S1` の形の ID を案内するが、この形では `npm run check:nag` と `npm test` の違反が消えないので使わない。
 4. 承認は `npm run check:nag` の出力の「対象」に出たリソースにだけ付ける。承認は下のコンストラクトにも効くので、親のコンストラクト（スタック、アプリ、L2 のコンストラクト）に付けると、あとで加えたリソースの違反まで承認される。`AwsSolutions-IAM5` のように対象ごとに出るルールは、`AwsSolutions-IAM5[Resource::...]` の形で対象まで指定する。
 5. 見直す条件に当たったら、承認を外して `npm run check:nag` で結果を確かめる。
 
@@ -165,7 +174,7 @@ cdk-nag の違反を承認するときは、次のとおりにします。
    (cd infra && npm run check:nag)
    ```
 
-   CDK の CLI の検証レポートで確かめるときは、`(cd infra && CDK_NAG=1 npx cdk synth)` を実行します。
+   cdk-nag は `npx cdk synth` と `npm test` でも毎回動き、承認していない違反があると失敗します。違反の一覧を見るときは、このスクリプトを使います。
 
 3. 既存のテストを実行する。
 
@@ -226,3 +235,11 @@ cdk-nag の違反を承認するときは、次のとおりにします。
 - 情報：今は問題がないが、判断を残しておくとよいこと
 
 「準拠を確かめた項目」の結果は、「準拠」「一部確認」「未対応」「判断待ち」「コード外」のどれかにします。証跡で確かめられた範囲を超えて「準拠」にしません。
+
+## 5. サイトの内容が書き換えられたときの戻し方
+
+ハッシュ付きのファイル（`assets/` の下）は `Cache-Control: public, max-age=31536000, immutable` で配信しているので、閲覧者のブラウザに 1 年キャッシュされます。CloudFront の無効化では、ブラウザのキャッシュは消えません。また、Deploy ワークフローは配置のすぐあとに CloudFront を無効化するので、S3 に残っている古いオブジェクトは、リクエストがあれば CloudFront にもう一度キャッシュされます。
+
+1. 信頼できるコミットの main で Deploy ワークフローを実行し、ビルドし直したファイルを配置する。`index.html`、`favicon.png`、`badges/` の画像などのハッシュの付かないファイルは、配信されている内容が信頼できるビルドのファイルと同じかを確かめる。`aws s3 sync` はサイズが同じで更新日時が新しくないファイルを送らないので、違っていたら、信頼できるビルドのそのファイルを `aws s3 cp` で上書きし、もう一度確かめる。
+2. 書き換えられたハッシュ付きのファイル（`assets/` の下）は、同じ中身からビルドし直しても URL が変わらず、ブラウザに残った書き換えられたファイルが使われ続ける。ファイル名のハッシュはファイルの中身から決まるので、`vite.config.ts` で出力のファイル名の付け方を変えるなどして、書き換えられたファイルの URL が変わるようにしてデプロイし直す。書き換えられたファイルそれぞれについて、新しい URL から正しい内容が配信されることと、今の参照元（`index.html`、CSS、JavaScript）が古い URL を参照していないことを確かめる。
+3. 手順 1 と 2 を確かめたあとで、書き換えられた古いハッシュ付きのキーだけを S3 から手で消し、そのパスを CloudFront で無効化する。手順 1 で戻したファイルと、今のビルドで使うファイルは消さない。古いアセットを消す処理は 30 日たつまで消さないので、待たずに手で消す。

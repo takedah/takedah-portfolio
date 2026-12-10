@@ -9,6 +9,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import { Construct } from 'constructs';
 import type { HostedZoneConfig } from './config';
 import { contentSecurityPolicy } from './content-security-policy';
+import { customResponseHeaders } from './custom-response-headers';
 
 export interface SiteStackProps extends cdk.StackProps {
   domainName: string;
@@ -27,6 +28,9 @@ export class SiteStack extends cdk.Stack {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
+      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      // 完了しなかったマルチパートアップロードで送られた部分は、7 日で消す
+      lifecycleRules: [{ abortIncompleteMultipartUploadAfter: cdk.Duration.days(7) }],
     });
 
     const responseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'SecurityHeaders', {
@@ -40,11 +44,18 @@ export class SiteStack extends cdk.Stack {
         },
         strictTransportSecurity: {
           accessControlMaxAge: cdk.Duration.days(365),
-          includeSubdomains: false,
+          includeSubdomains: true,
           override: true,
         },
       },
-      // オリジンの S3 が返す Server ヘッダーを、閲覧者への応答から外す
+      customHeadersBehavior: {
+        customHeaders: Object.entries(customResponseHeaders).map(([header, value]) => ({
+          header,
+          value,
+          override: true,
+        })),
+      },
+      // オリジンの S3 が返す Server ヘッダーの値を、閲覧者に返さない（CloudFront は自分の Server ヘッダーを付ける）
       removeHeaders: ['Server'],
     });
 
@@ -67,7 +78,7 @@ export class SiteStack extends cdk.Stack {
       defaultRootObject: 'index.html',
       domainNames: [props.domainName],
       certificate: props.certificate,
-      minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
+      minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2025,
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_200,
     });
@@ -106,6 +117,22 @@ export class SiteStack extends cdk.Stack {
       new iam.PolicyStatement({ actions: ['s3:ListBucket'], resources: [bucket.bucketArn] }),
     );
     distribution.grantCreateInvalidation(deployRole);
+
+    // cdk-nag の違反のうち、docs/security-review.md のリスク受容の台帳で受容したものを、違反が出たリソースにだけ承認する
+    // reason は台帳の「理由」と同じにする
+    cdk.Validations.of(bucket.node.defaultChild!).acknowledge({
+      id: 'AwsSolutions-S1',
+      reason: '公開するファイルだけを置くバケットで、中身は Git のコミットからビルドし直せる',
+    });
+    cdk.Validations.of(distribution.node.defaultChild!).acknowledge(
+      { id: 'AwsSolutions-CFR1', reason: '誰にでも公開するサイトで、配信する地域を限る理由がない' },
+      { id: 'AwsSolutions-CFR2', reason: '静的なファイルだけを配信し、オリジンへの入力がない。WAF の月額の費用に見合う効果がない' },
+      { id: 'AwsSolutions-CFR3', reason: '静的な公開情報だけを配信し、利用者のデータを扱わない。CloudFront の標準のメトリクスで傾向は見られる' },
+    );
+    cdk.Validations.of(deployRole.node.findChild('DefaultPolicy').node.defaultChild!).acknowledge({
+      id: 'AwsSolutions-IAM5[Resource::<Bucket83908E77.Arn>/*]',
+      reason: 'aws s3 sync --delete と古いアセットの削除は、ビルドの全ファイルを置き、不要なファイルを消すので、バケットの全オブジェクトを対象にする必要がある。アクションは配置と削除だけに限っている',
+    });
 
     // GitHub Actions のリポジトリ変数に設定する値
     new cdk.CfnOutput(this, 'BucketName', { value: bucket.bucketName });

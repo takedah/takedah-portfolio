@@ -1,5 +1,6 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as cdk from 'aws-cdk-lib/core';
+import { AwsSolutionsChecks } from 'cdk-nag';
 import { CertificateStack } from '../lib/certificate-stack';
 import { config } from '../lib/config';
 import { SiteStack } from '../lib/site-stack';
@@ -74,7 +75,7 @@ test('デプロイ用ロールは production の Environment で動く GitHub Ac
   });
 });
 
-test('閲覧者への応答から Server ヘッダーを外す', () => {
+test('オリジンの S3 が返す Server ヘッダーの値を、閲覧者への応答に含めない', () => {
   site.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
     ResponseHeadersPolicyConfig: Match.objectLike({
       RemoveHeadersConfig: { Items: [{ Header: 'Server' }] },
@@ -145,7 +146,7 @@ test('セキュリティヘッダーのポリシーを作り、デフォルト�
   );
   expect(directives).toEqual({
     'default-src': ["'self'"],
-    'base-uri': ["'self'"],
+    'base-uri': ["'none'"],
     'object-src': ["'none'"],
     'frame-ancestors': ["'none'"],
     'form-action': ["'none'"],
@@ -154,7 +155,11 @@ test('セキュリティヘッダーのポリシーを作り、デフォルト�
   expect(headers.ContentSecurityPolicy.Override).toBe(true);
   expect(headers.ContentTypeOptions).toEqual({ Override: true });
   expect(headers.FrameOptions).toEqual({ FrameOption: 'DENY', Override: true });
-  expect(headers.StrictTransportSecurity).toMatchObject({ AccessControlMaxAgeSec: 31536000, Override: true });
+  expect(headers.StrictTransportSecurity).toMatchObject({
+    AccessControlMaxAgeSec: 31536000,
+    IncludeSubdomains: true,
+    Override: true,
+  });
 
   site.hasResourceProperties('AWS::CloudFront::Distribution', {
     DistributionConfig: {
@@ -165,10 +170,10 @@ test('セキュリティヘッダーのポリシーを作り、デフォルト�
   });
 });
 
-test('ビューアーとの接続には、TLSv1.2_2021 以上のセキュリティポリシーを使う', () => {
+test('ビューアーとの接続には、TLSv1.2_2025 のセキュリティポリシーを使う', () => {
   site.hasResourceProperties('AWS::CloudFront::Distribution', {
     DistributionConfig: {
-      ViewerCertificate: Match.objectLike({ MinimumProtocolVersion: 'TLSv1.2_2021', SslSupportMethod: 'sni-only' }),
+      ViewerCertificate: Match.objectLike({ MinimumProtocolVersion: 'TLSv1.2_2025', SslSupportMethod: 'sni-only' }),
     },
   });
 });
@@ -202,4 +207,33 @@ test('no-cache のファイルを CloudFront がリクエストのたびにオ�
       DefaultCacheBehavior: { CachePolicyId: { Ref: logicalId('AWS::CloudFront::CachePolicy') } },
     },
   });
+});
+
+test('使わないブラウザの機能を止めるヘッダーと、ほかのオリジンから切り離すヘッダーを付ける', () => {
+  const customHeaders = resourceProps('AWS::CloudFront::ResponseHeadersPolicy').ResponseHeadersPolicyConfig
+    .CustomHeadersConfig.Items;
+  expect(customHeaders).toEqual([
+    {
+      Header: 'Permissions-Policy',
+      Value: 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
+      Override: true,
+    },
+    { Header: 'Cross-Origin-Opener-Policy', Value: 'same-origin', Override: true },
+    { Header: 'Cross-Origin-Resource-Policy', Value: 'same-origin', Override: true },
+  ]);
+});
+
+test('バケットはオブジェクトの所有者をバケットの所有者に固定し、完了しなかったマルチパートアップロードを 7 日で消す', () => {
+  site.hasResourceProperties('AWS::S3::Bucket', {
+    OwnershipControls: { Rules: [{ ObjectOwnership: 'BucketOwnerEnforced' }] },
+    LifecycleConfiguration: {
+      Rules: [Match.objectLike({ AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }, Status: 'Enabled' })],
+    },
+  });
+});
+
+test('cdk-nag の AwsSolutions のルールで検査し、承認していない違反がない', () => {
+  const report = new AwsSolutionsChecks(app, { verbose: true }).validateScope(app);
+  expect(report.violations).toEqual([]);
+  expect(report.success).toBe(true);
 });
