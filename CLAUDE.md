@@ -35,6 +35,7 @@ takedah のポートフォリオサイトです。React、TypeScript、Vite で�
 - `index.html` にインラインのスクリプトとスタイルを書かない。外部の CDN からスクリプト、スタイル、フォントを読み込まない。
 - `dangerouslySetInnerHTML`、`innerHTML`、`eval`、`new Function` などの、文字列を HTML やコードとして扱う API を使わない。リンクの URL は `https:` か同じサイトの中のパスにする。
 - `localStorage` に機密情報を置かない。読み出した値は許可した値だけを受け付ける。
+- サイトの UI やスタイルを変えるときは、ルートの `DESIGN.md`（デジタル庁デザインシステムのトークンと Apple Human Interface Guidelines に基づくデザインの規約）に従う。色、タイポグラフィ、余白、角丸、動きは、`DESIGN.md` に定義した役割とルールに沿って選ぶ。
 - 構成図を SVG に書き出すときは、ラベルの折り返し（`whiteSpace=wrap`）を使わない（HTML のラベルが書き出されるため）。
 - S3 バケットは公開せず、CloudFront の OAC からだけ読み取る。バケットポリシーの HTTPS の強制を外さない。
 - デプロイ用ロールの信頼ポリシーの `aud` と、オーナー ID・リポジトリ ID・Environment を含む `sub` の条件を変えない。ロールの権限はデプロイに要るアクションと対象のリソースだけにする。
