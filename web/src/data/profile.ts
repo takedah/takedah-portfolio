@@ -3,7 +3,7 @@ import { Bot, Cloud, Coins, Network, ShieldCheck } from 'lucide-react'
 
 export const profile = {
   name: 'takedah',
-  role: 'Government Cloud / AWS Network Engineer',
+  role: 'Local Government IT / Cloud & Networking',
   tagline: '地方自治体の情報システム部門で、ガバメントクラウド対応に取り組んでいます。',
   location: 'Hokkaido',
   about: [
@@ -152,9 +152,9 @@ export type Article = { title: string; url: string; summary: string }
 
 export const articles: Article[] = [
   {
-    title: '自治体職員がガバメントクラウドの AWS 環境を理解するのに助けになった知識 n 選（閉域マルチアカウントのネットワーク関連多め）',
-    url: 'https://qiita.com/takeda_h/items/9f264464ea3cc3c55f11',
-    summary: 'ガバメントクラウドの AWS 環境を理解するのに役立った知識を、ガバナンス、ネットワーク、コストの観点から自治体職員向けにまとめています。',
+    title: '本番稼働まで経験した今だから伝えられる、これからガバメントクラウド AWS へ移行する自治体職員が覚えておきたい基礎知識（2026 年版）',
+    url: 'https://qiita.com/takeda_h/items/27b04c208fa96e2afe0c',
+    summary: '移行と運用を経験して、知っておけばよかったと思ったことを、ネットワーク、ガバナンス、コスト管理に分けてまとめています。検証した記事へのリンクも付けています。',
   },
   {
     title: '閉域オンプレミスと AWS のハイブリッド構成における Route 53 アウトバウンド・インバウンドエンドポイントの名前解決パターンを構築してみる',

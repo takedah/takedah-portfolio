@@ -30,16 +30,16 @@ export function Hero() {
           <h1 className="mt-2 text-std-45B-140 md:text-dsp-64B-140">{profile.name}</h1>
           <p className="mt-6 max-w-2xl text-std-20N-150 text-fg-muted">{profile.tagline}</p>
           <div className="mt-10 flex flex-wrap gap-4">
-            <a href={links.github} className={primaryButton}>
-              <span className={buttonContent}>
-                <FolderGit2 aria-hidden className="size-5" />
-                GitHub
-              </span>
-            </a>
-            <a href={links.qiita} className={secondaryButton}>
+            <a href={links.qiita} className={primaryButton}>
               <span className={buttonContent}>
                 <BookOpen aria-hidden className="size-5" />
                 Qiita
+              </span>
+            </a>
+            <a href={links.github} className={secondaryButton}>
+              <span className={buttonContent}>
+                <FolderGit2 aria-hidden className="size-5" />
+                GitHub
               </span>
             </a>
             <a href={links.speakerDeck} className={secondaryButton}>
