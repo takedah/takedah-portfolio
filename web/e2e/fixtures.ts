@@ -19,6 +19,8 @@ export const test = base.extend<{ problems: string[] }>({
       })
     })
     await provide(page)
+    // テストが終わった時点で読み込みの途中だった画像やフォントの処理が、ページを閉じたあとに例外を投げないようにする
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
   },
   problems: [
     async ({ page }, provide) => {
