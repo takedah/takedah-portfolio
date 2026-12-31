@@ -411,6 +411,8 @@ takedah のポートフォリオサイトのデザインの規約です。サイ
 | Primary Text | `--fg` | `--color-solid-gray-800` | `#333333` | Base 12.63:1、Raised 11.29:1、Primary Subtle 11.22:1 |
 | Muted Text | `--fg-muted` | `--color-solid-gray-600` | `#666666` | Base 5.74:1、Raised 5.13:1、Primary Subtle 5.10:1 |
 | Interactive Border | `--line` | `--color-solid-gray-500` | `#7f7f7f` | Base 4.00:1、Raised 3.58:1、Primary Subtle 3.55:1 |
+| Grouped Border | `--line-grouped` | `--color-solid-gray-200` | `#cccccc` | 通常の情報カードとパネルの輪郭 |
+| Featured Border | `--line-featured` | `--color-red-200` | `#ffbbbb` | 注目カードの輪郭とネットワークの装飾 |
 | Subtle Separator | `--line-subtle` | `--color-solid-gray-100` | `#e6e6e6` | 操作の識別に使わない区切り線（コントラストの基準の対象外） |
 | Primary Accent | `--primary` | `--color-red-900` | `#ce0000` | Base 5.79:1、Raised 5.18:1、Primary Subtle 5.14:1 |
 | Primary Hover | `--primary-hover` | `--color-red-1000` | `#a90000` | Base 7.82:1 |
@@ -429,6 +431,8 @@ takedah のポートフォリオサイトのデザインの規約です。サイ
 | Primary Text | `--fg` | `--color-solid-gray-50` | `#f2f2f2` | Base 15.55:1、Elevated 11.29:1、Primary Subtle 12.35:1 |
 | Muted Text | `--fg-muted` | `--color-solid-gray-300` | `#b3b3b3` | Base 8.30:1、Elevated 6.03:1、Primary Subtle 6.59:1 |
 | Interactive Border | `--line` | `--color-solid-gray-500` | `#7f7f7f` | Base 4.35:1、Elevated 3.16:1、Primary Subtle 3.45:1 |
+| Grouped Border | `--line-grouped` | `--color-solid-gray-700` | `#4d4d4d` | 通常の情報カードとパネルの輪郭（`--line-subtle` と共通） |
+| Featured Border | `--line-featured` | `--color-solid-gray-700` | `#4d4d4d` | 注目カードの輪郭（`--line-subtle` と共通） |
 | Subtle Separator | `--line-subtle` | `--color-solid-gray-700` | `#4d4d4d` | 操作の識別に使わない区切り線（コントラストの基準の対象外） |
 | Primary Accent | `--primary` | `--color-red-400` | `#ff7171` | Base 6.51:1、Elevated 4.72:1、Primary Subtle 5.17:1 |
 | Primary Hover | `--primary-hover` | `--color-red-300` | `#ff9696` | Base 8.33:1、Elevated 6.05:1 |
@@ -448,7 +452,7 @@ takedah のポートフォリオサイトのデザインの規約です。サイ
 
 ### 色の役割
 
-- 赤（`--primary`、`--primary-hover`）は、主要なボタン、見出しの上のアイブロウ、アイコン、タイムラインの点、ホバー時と押下時の強調にだけ使います。広い面を塗ったり、本文の文字色にしたりしません。
+- 赤（`--primary`、`--primary-hover`）は、主要なボタン、見出しの上のアイブロウ、アイコン、タイムラインの点、ホバー時と押下時の強調にだけ使います。広い面を塗ったり、本文の文字色にしたりしません。ライトモードの `--line-featured` も赤系の色ですが、注目カードの輪郭とネットワークの装飾だけに使います。
 - 青と紫（`--link`、`--link-visited`）は本文リンク（`.prose-link`）専用です。本文リンクには下線を付け、色だけで区別しません。
 - `colors.primary` は基準のキーカラーで、`colors.light.primary` と同じ値です。
 
@@ -457,17 +461,19 @@ takedah のポートフォリオサイトのデザインの規約です。サイ
 | 変数 | 使う場所 |
 |---|---|
 | `--line` | 操作できる要素の輪郭：セカンダリボタン、`ThemeToggle`、Interactive Card（Writing、Projects） |
-| `--line-subtle` | 構造と装飾の線：ヘッダーの下線、フッターの上線、セクションの区切り線、Grouped Info Card と Featured Card の輪郭、Inset Grouped Panel の輪郭と行の区切り線、「主な記事」の項目の区切り線、Projects のカードのフッターの区切り線、構成図の説明の区切り線、構成図のマット枠、登壇のタイムラインの縦線、Hero のドットの背景、アバターの輪郭 |
+| `--line-grouped` | Expertise の通常カード、Certifications の全カード、Inset Grouped Panel の外周 |
+| `--line-featured` | Expertise の注目カードの外周と、ライトモードで右端に添えるネットワークの装飾 |
+| `--line-subtle` | ヘッダーの下線、フッターの上線、セクションの区切り線、Inset Grouped Panel の行の区切り線、「主な記事」の項目の区切り線、Projects のカードのフッターの区切り線、構成図の説明の区切り線、構成図のマット枠、登壇のタイムラインの縦線、Hero のドットの背景、アバターの輪郭 |
 
-- `--line` は、ライトとダークのどちらでも、Base と Raised（Elevated）の両方の背景に対して 3:1 以上になります（WCAG 1.4.11）。`--line-subtle` は 3:1 に届かないので、操作できる要素の輪郭には使いません。
+- `--line` は、ライトとダークのどちらでも、Base と Raised（Elevated）の両方の背景に対して 3:1 以上になります（WCAG 1.4.11）。`--line-subtle`、`--line-grouped`、`--line-featured` はどれも 3:1 に届かないので、操作できる要素の輪郭には使いません。
 - 半透明のヘッダーの中やドットの背景の上のように、背後の見え方が変わる場所に置くボタンには、不透明な背景色を必ず指定します。`--line` の境界線を持つセカンダリボタンと `ThemeToggle` の背景色は `bg-surface`、ホバー時は `bg-surface-raised` です。背後に何があっても、コントロールの内側の背景に対して境界線のコントラストを 3:1 以上に保つためです。
 
 ### ダークモードの切り替え
 
 ダークモードは、利用者がダークを選んだとき（`data-theme="dark"`）と、テーマを選んでいない利用者の OS の設定がダークのとき（`prefers-color-scheme: dark`）に使います。どちらの場合も、同じ配色とサーフェスの階層にします。
 
-- サーフェスの色、境界線、カードの影は、役割の CSS 変数で切り替えます。変数の値は `@media (prefers-color-scheme: dark)` の中の `:root:not([data-theme="light"])` と、`:root[data-theme="dark"]` の両方に、同じ内容で書きます。
-- `dark:` のクラスは `data-theme="dark"` のときにしか有効になりません。`dark:shadow-none` のように書くと、OS の設定でダークになったときにライト用の影が残ります。サーフェスの色、境界線、影の切り替えには `dark:` を使いません。
+- サーフェスの色、境界線、カードの影と、注目カードの装飾の表示（`--featured-network-display`）は、CSS 変数で切り替えます。変数の値は `@media (prefers-color-scheme: dark)` の中の `:root:not([data-theme="light"])` と、`:root[data-theme="dark"]` の両方に、同じ内容で書きます。
+- `dark:` のクラスは `data-theme="dark"` のときにしか有効になりません。`dark:shadow-none` のように書くと、OS の設定でダークになったときにライト用の影が残ります。サーフェスの色、境界線、影、装飾の表示の切り替えには `dark:` を使いません。
 
 ## Typography
 
@@ -555,7 +561,8 @@ HIG が示す iOS と iPadOS の操作サイズ（推奨 44×44pt、最小 28×2
 | 段階 | 要素 | ライトモード | ダークモード |
 |---|---|---|---|
 | 0 | Base Surface（ページ） | `#ffffff` | `#1a1a1a` |
-| 1 | Grouped Surface（読むだけの情報） | `#f2f2f2` ＋ `--line-subtle`、影なし | `#333333` ＋ `--line-subtle`、影なし |
+| 1 | Grouped Surface（通常の情報カードとパネル） | `#f2f2f2` ＋ `--line-grouped`、影なし | `#333333` ＋ `--line-grouped`、影なし |
+| 1 | Featured Card（注目カード） | `#fdeeee` ＋ `--line-featured`、影なし | `#620000` ＋ `--line-featured`、影なし |
 | 2 | Interactive Card（押せるカード） | `#ffffff` ＋ `--line` ＋ 影 | `#333333` ＋ `--line`、影なし |
 | 3 | 固定ヘッダー | 半透明の `--surface` ＋ ブラー ＋ `--line-subtle` | 同じ |
 | 4 | フォーカス表示 | 黒の外枠 ＋ 黄色の内枠 | 同じ |
@@ -671,10 +678,12 @@ HIG が示す iOS と iPadOS の操作サイズ（推奨 44×44pt、最小 28×2
 
 ### Grouped Info Cards（Expertise、Certifications）
 
-- 面は `--surface-raised`、輪郭は `--line-subtle` にし、影とホバーの変化を付けません。カーソルの形も変えません。
+- 通常のカードは面を `--surface-raised`、輪郭を `--line-grouped` にします。注目カードを含めて影とホバーの変化を付けず、カーソルの形も変えません。
 - 角丸は `rounded-16`、資格のカードだけ `rounded-12` にします。
 - Expertise は `md` 以上で 2 列のグリッドにします。上段に注目カードを全幅（`md:col-span-2`）で 1 枚、下段に通常のカード 4 枚を 2 列 × 2 行で並べます。
-- Expertise の注目カード（Featured Card）は、面を `--primary-subtle`、余白を `p-8`、見出しを `text-std-28B-150` にします。1 つのグループに 1 枚だけ使います。`md` 以上では、左に `size-10` のアイコン、右に見出しと説明を置きます。
+- Expertise の通常カードは、`size-6` のアイコンと見出しを `gap-3` で横に並べ、見出しの下に `mt-4` をあけて説明を置きます。
+- Expertise の注目カード（Featured Card）は、面を `--primary-subtle`、輪郭を `--line-featured`、余白を `p-8`、見出しを `text-std-28B-150` にします。1 つのグループに 1 枚だけ使います。`md` 以上では、左に `size-10` のアイコン、右に見出しと説明を置きます。
+- ライトモードの `md` 以上では、注目カードの右端に幅の 2 割ほどを使って、細い線と点でネットワークを描きます。本文と重ねず、装飾には `aria-hidden` を付け、動かしません。`md` 未満とダークモードでは装飾を非表示にし、その分の幅を本文に使います。
 - Certifications は、グループの中にバッジ画像があるかどうかで並べ方を変えます。
   - バッジなし：`sm` 以上で 2 列にし、左にアイコン、右に資格の名前を置きます。
   - バッジ付き：`md` 以上で 3 列にし、上から 64×64px のバッジ画像、資格の名前、取得日の順に積みます。取得日はカードの下端にそろえます（`md:mt-auto`）。`md` 未満では 1 列にし、左にバッジ画像、右に資格の名前と取得日を置きます。
@@ -683,7 +692,7 @@ HIG が示す iOS と iPadOS の操作サイズ（推奨 44×44pt、最小 28×2
 
 ### Inset Grouped Panel（Architecture の設計のポイント）
 
-- 1 つの `<ul>` をパネルにし、`rounded-16 border border-line-subtle bg-surface-raised` を付けます。影とホバーの変化は付けません。
+- 1 つの `<ul>` をパネルにし、`rounded-16 border border-line-grouped bg-surface-raised` を付けます。影とホバーの変化は付けません。
 - 行の間は `divide-y divide-line-subtle` の線で区切ります。行ごとに面、輪郭、角丸を付けません。
 - 各行の余白は `p-6` です。`md` 以上では 12 列のグリッド（`md:gap-8`）にし、左の 4 列にアイコンと見出し、右の 8 列に解説を置きます。`md` 未満では、見出しの下に解説を置きます。
 
@@ -713,7 +722,7 @@ HIG が示す iOS と iPadOS の操作サイズ（推奨 44×44pt、最小 28×2
 
 ### Do
 
-- 通常時のボタンと押せるカードには `--line` の境界線か `--primary` の面を使い、読むだけのグループには `--surface-raised` と `--line-subtle` を使います。読むだけのグループのうち、注目カードだけは面を `--primary-subtle` にします。
+- 通常時のボタンと押せるカードには `--line` の境界線か `--primary` の面を使います。読むだけのカードとパネルには `--surface-raised` と `--line-grouped` を、注目カードには `--primary-subtle` と `--line-featured` を使います。
 - 半透明の面や模様の上に置くボタンには、不透明な背景色を指定します。
 - 影を持つ要素でも、フォーカス時に黒の外枠と黄色の内枠が両方見えることを確かめます。
 - ダークモードの配色や影を変えたら、手動で選んだ場合と OS の設定に従う場合の両方で、同じ見た目になることを確かめます。
@@ -724,7 +733,7 @@ HIG が示す iOS と iPadOS の操作サイズ（推奨 44×44pt、最小 28×2
 
 ### Don't
 
-- サーフェスの色、境界線、影の切り替えに `dark:` のクラスを使いません。
+- サーフェスの色、境界線、影、装飾の表示の切り替えに `dark:` のクラスを使いません。
 - 読むだけのカードとパネルに、影、ホバーの変化、`--line` の境界線を付けません。
 - グリッドの最後の行に空きマスを残しません。
 - 項目が 1 つだけの番号付きリストを作りません。
@@ -740,6 +749,8 @@ HIG が示す iOS と iPadOS の操作サイズ（推奨 44×44pt、最小 28×2
 `web/e2e/` の Playwright のテストは本番と同じ CSP の下で次のことを確かめています。デザインを変えても、この条件を保ちます。
 
 - ダークモードの `body` の背景色が `rgb(26, 26, 26)` である。
+- ライトモードでは注目カードと通常の情報カードの輪郭を色で区別し、ダークモードでは OS 設定でも手動でも同じグレーにそろえる。パネルの外周と行の区切り線は別々に確認する。
+- 専門分野のネットワークの装飾はライトモードの `md` 以上で本文の右に表示し、本文と重ならず、カードの右端、上端、下端まで届く。
 - キーボードでフォーカスした `ThemeToggle` のアウトラインが `4px` の `solid` である。
 - `reducedMotion: 'reduce'` のとき、`#architecture > div` の `opacity` が最初から `1` である。
 - デスクトップの幅で、About の見出しと本文、登壇の日付とタイトル、設計のポイントの見出しと解説が横に並び、Expertise と Certifications のグリッドに空きマスがない。

@@ -156,6 +156,40 @@ test('バッジ画像と Noto Sans JP のフォントが読み込まれる', asy
 test.describe('テーマ', () => {
   test.use({ colorScheme: 'light' })
 
+  test('情報カードとパネルの外枠はライトで色を分け、どちらのダークでも従来の色を保つ', async ({ page, isMobile }) => {
+    const featured = page.locator('#expertise li').first()
+    const network = featured.locator('.featured-network')
+    const grouped = page.locator('#expertise li:not(:first-child), #certifications li, #architecture ul')
+    const toggle = page.getByRole('button', { name: /モードに切り替える$/ })
+
+    const checkTheme = async (dark: boolean) => {
+      const subtle = dark ? 'rgb(77, 77, 77)' : 'rgb(230, 230, 230)'
+      await expect(featured).toHaveCSS('border-color', dark ? subtle : 'rgb(255, 187, 187)')
+      await expect(network).toHaveAttribute('aria-hidden', 'true')
+      await expect(network).toBeVisible({ visible: !dark && !isMobile })
+      await expect(grouped).toHaveCount(13)
+      for (const card of await grouped.all()) {
+        await expect(card).toHaveCSS('border-color', dark ? subtle : 'rgb(204, 204, 204)')
+      }
+      await expect(page.locator('#architecture ul > li').first()).toHaveCSS('border-bottom-color', subtle)
+      await expect(page.locator('#expertise > div')).toHaveCSS('border-top-color', subtle)
+    }
+
+    await page.goto('/')
+    await checkTheme(false)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.reload()
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+    await checkTheme(true)
+    await toggle.click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await checkTheme(false)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await toggle.click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await checkTheme(true)
+  })
+
   test('テーマを切り替えると、再読み込みしても選んだテーマが続く', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: 'ダークモードに切り替える' }).click()
@@ -450,9 +484,37 @@ test.describe('デスクトップのレイアウト', () => {
     expectStacked(upperRow[0], lowerRow[0])
 
     const featuredCard = page.locator('#expertise li').first()
-    const [icon] = await rectsOf(featuredCard.locator('svg'))
+    const [icon] = await rectsOf(featuredCard.locator('> svg'))
     const [heading] = await rectsOf(featuredCard.getByRole('heading', { level: 3 }))
     expectSideBySide(icon, heading)
+  })
+
+  test('専門分野の装飾は md 以上で本文の右に収まり、通常カードのアイコンは見出しの左に並ぶ', async ({ page }) => {
+    const featured = page.locator('#expertise li').first()
+    const network = featured.locator('.featured-network svg')
+    await page.setViewportSize({ width: 767, height: 900 })
+    await expect(network).toBeHidden()
+    await page.setViewportSize({ width: 768, height: 900 })
+    await expect(network).toBeVisible()
+    const [card] = await rectsOf(featured)
+    const [art] = await rectsOf(network)
+    const [text] = await rectsOf(featured.locator('> div'))
+    expectSideBySide(text, art)
+    expect(art.width / card.width).toBeGreaterThanOrEqual(0.2)
+    expect(art.width / card.width).toBeLessThanOrEqual(0.25)
+    // 装飾は負のマージンでカードの余白を打ち消し、1px の輪郭のすぐ内側まで広げている
+    expectAligned(art.right, card.right - 1, '装飾の右端')
+    expectAligned(art.top, card.top + 1, '装飾の上端')
+    expectAligned(art.bottom, card.bottom - 1, '装飾の下端')
+
+    const regular = page.locator('#expertise li:not(:first-child)')
+    await expect(regular).toHaveCount(4)
+    for (const item of await regular.all()) {
+      const [icon] = await rectsOf(item.locator('svg'))
+      const [heading] = await rectsOf(item.getByRole('heading', { level: 3 }))
+      expectSideBySide(icon, heading)
+      expectAligned(heading.left - icon.right, 12, 'アイコンと見出しの間隔')
+    }
   })
 
   test('Certifications は、どのグループも横一列に並び、バッジ付きのカードは縦に積まれる', async ({ page }) => {

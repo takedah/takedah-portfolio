@@ -44,7 +44,7 @@ export function Architecture() {
       </div>
 
       <h3 className="mt-12 text-std-20B-150">設計のポイント</h3>
-      <ul className="mt-4 divide-y divide-line-subtle rounded-16 border border-line-subtle bg-surface-raised">
+      <ul className="mt-4 divide-y divide-line-subtle rounded-16 border border-line-grouped bg-surface-raised">
         {designPoints.map(({ icon: Icon, title, description }) => (
           <li key={title} className="p-6 md:grid md:grid-cols-12 md:items-start md:gap-8">
             <div className="flex items-start gap-3 md:col-span-4">

@@ -17,8 +17,8 @@ export function Certifications() {
                     key={item.name}
                     className={
                       hasBadges
-                        ? 'flex items-center gap-4 rounded-12 border border-line-subtle bg-surface-raised p-4 md:h-full md:flex-col md:items-start'
-                        : 'flex items-center gap-4 rounded-12 border border-line-subtle bg-surface-raised p-4'
+                        ? 'flex items-center gap-4 rounded-12 border border-line-grouped bg-surface-raised p-4 md:h-full md:flex-col md:items-start'
+                        : 'flex items-center gap-4 rounded-12 border border-line-grouped bg-surface-raised p-4'
                     }
                   >
                     {item.badge ? (

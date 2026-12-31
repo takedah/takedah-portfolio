@@ -34,6 +34,8 @@
   --color-fg-muted: var(--fg-muted);
   --color-line: var(--line);
   --color-line-subtle: var(--line-subtle);
+  --color-line-grouped: var(--line-grouped);
+  --color-line-featured: var(--line-featured);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-subtle: var(--primary-subtle);
@@ -57,6 +59,9 @@
   --fg-muted: var(--color-solid-gray-600);    /* 5.74:1 */
   --line: var(--color-solid-gray-500);        /* 4.00:1（操作できる要素の輪郭） */
   --line-subtle: var(--color-solid-gray-100); /* 操作の識別に使わない線 */
+  --line-grouped: var(--color-solid-gray-200);
+  --line-featured: var(--color-red-200);
+  --featured-network-display: block;
   --primary: var(--color-red-900);            /* 5.79:1 */
   --primary-hover: var(--color-red-1000);
   --primary-subtle: var(--color-red-50);
@@ -82,6 +87,9 @@
     --fg-muted: var(--color-solid-gray-300);  /* 8.30:1（--surface-raised に対しては 6.03:1） */
     --line: var(--color-solid-gray-500);      /* 4.35:1（--surface-raised に対しては 3.16:1） */
     --line-subtle: var(--color-solid-gray-700);
+    --line-grouped: var(--line-subtle);
+    --line-featured: var(--line-subtle);
+    --featured-network-display: none;
     --primary: var(--color-red-400);          /* 6.51:1 */
     --primary-hover: var(--color-red-300);
     --primary-subtle: var(--color-red-1200);
@@ -101,6 +109,9 @@
   --fg-muted: var(--color-solid-gray-300);
   --line: var(--color-solid-gray-500);
   --line-subtle: var(--color-solid-gray-700);
+  --line-grouped: var(--line-subtle);
+  --line-featured: var(--line-subtle);
+  --featured-network-display: none;
   --primary: var(--color-red-400);
   --primary-hover: var(--color-red-300);
   --primary-subtle: var(--color-red-1200);
@@ -116,6 +127,17 @@
 @utility bg-network {
   background-image: radial-gradient(circle at 1px 1px, var(--line-subtle) 1px, transparent 0);
   background-size: 24px 24px;
+}
+
+/* 注目カードの右端の装飾。非表示のときは本文に幅を返す */
+@layer components {
+  .featured-network {
+    display: none;
+
+    @variant md {
+      display: var(--featured-network-display);
+    }
+  }
 }
 
 @layer base {
