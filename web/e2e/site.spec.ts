@@ -40,6 +40,61 @@ function gapsBetween(rects: Awaited<ReturnType<typeof rectsOf>>) {
   })
 }
 
+type Rect = Awaited<ReturnType<typeof rectsOf>>[number]
+
+/** 2 つの座標が、丸め誤差の範囲で同じか */
+function expectAligned(actual: number, expected: number, name: string) {
+  expect(Math.abs(actual - expected), `${name}（${actual} と ${expected}）`).toBeLessThanOrEqual(roundingError)
+}
+
+/** 左右に重ならずに並び、縦の範囲が重なっている（同じ行にある）か */
+function expectSideBySide(left: Rect, right: Rect) {
+  const name = `${left.name} と ${right.name} の横並び`
+  expect(left.right, name).toBeLessThanOrEqual(right.left + roundingError)
+  expect(left.top, name).toBeLessThan(right.bottom)
+  expect(right.top, name).toBeLessThan(left.bottom)
+}
+
+/** 上下に重ならずに並んでいるか */
+function expectStacked(upper: Rect, lower: Rect) {
+  expect(upper.bottom, `${upper.name} と ${lower.name} の縦積み`).toBeLessThanOrEqual(lower.top + roundingError)
+}
+
+/** カードが 1 つの行に gap（CSS px）の間隔で並び、一覧の幅を左端から右端まで空きマスなしで埋めているか */
+function expectFullRow(list: Rect, cards: Rect[], gap: number) {
+  expectAligned(cards[0].left, list.left, `${cards[0].name} の左端`)
+  expectAligned(cards[cards.length - 1].right, list.right, `${cards[cards.length - 1].name} の右端`)
+  for (const [index, card] of cards.entries()) {
+    expectAligned(card.top, cards[0].top, `${card.name} の上端`)
+    expectAligned(card.width, cards[0].width, `${card.name} の幅`)
+    if (index === 0) continue
+    expectSideBySide(cards[index - 1], card)
+    expectAligned(card.left - cards[index - 1].right, gap, `${card.name} の左の間隔`)
+  }
+}
+
+/** 登壇の日付とスライドのタイトル、タイムラインの縦線と点の位置。縦線と点が、決めた大きさで描かれていることも確かめる */
+async function timelineRects(page: Page) {
+  const talks = page.locator('#writing ol > li')
+  const [items, dates, titles, lines, dots] = await Promise.all([
+    rectsOf(talks),
+    rectsOf(talks.locator('time')),
+    rectsOf(talks.locator('p:first-child a')),
+    rectsOf(talks.locator('> span[aria-hidden] > span:nth-child(1)')),
+    rectsOf(talks.locator('> span[aria-hidden] > span:nth-child(2)')),
+  ])
+  expect(items.length).toBe(5)
+  for (const rects of [dates, titles, lines, dots]) expect(rects.length).toBe(items.length)
+  for (const [index, item] of items.entries()) {
+    expectAligned(lines[index].width, 1, `${item.name} の縦線の太さ`)
+    expectAligned(lines[index].top, item.top, `${item.name} の縦線の上端`)
+    expectAligned(lines[index].bottom, item.bottom, `${item.name} の縦線の下端`)
+    expectAligned(dots[index].width, 12, `${item.name} の点の幅`)
+    expectAligned(dots[index].height, 12, `${item.name} の点の高さ`)
+  }
+  return dates.map((date, index) => ({ date, title: titles[index], line: lines[index], dot: dots[index] }))
+}
+
 /** box-shadow に、透明でない影が含まれるか。rgb() と rgba() 以外の色が混ざった値は判定できないので、エラーにする */
 function hasVisibleShadow(boxShadow: string) {
   if (boxShadow === 'none') return false
@@ -50,6 +105,11 @@ function hasVisibleShadow(boxShadow: string) {
     throw new Error(`box-shadow の色を読み取れません: ${boxShadow}`)
   }
   return alphas.some((alpha) => alpha !== 0)
+}
+
+/** ページが画面の幅から横にはみ出している長さ（CSS px） */
+function pageOverflow(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 }
 
 /** 要素とその内側で動いている CSS の遷移が、すべて終わるまで待つ */
@@ -357,6 +417,125 @@ test.describe('デスクトップ', () => {
   })
 })
 
+test.describe('デスクトップのレイアウト', () => {
+  test.skip(({ isMobile }) => isMobile)
+  test.use({ reducedMotion: 'reduce' })
+
+  test.beforeEach(async ({ page }) => {
+    await gotoAndWaitForFonts(page)
+  })
+
+  test('About は、左の見出しと右の本文が横に並ぶ', async ({ page }) => {
+    const about = page.locator('#about')
+    const [heading] = await rectsOf(about.getByRole('heading', { level: 2, name: '自己紹介' }))
+    const [location] = await rectsOf(about.getByText('Hokkaido', { exact: true }))
+    const [paragraph] = await rectsOf(about.getByText(/^とある地方自治体/))
+    expectSideBySide(heading, paragraph)
+    expectStacked(heading, location)
+    expect(location.right).toBeLessThanOrEqual(paragraph.left + roundingError)
+  })
+
+  test('Expertise は、全幅の注目カードの下に 4 枚が 2 列 × 2 行で並び、空きマスがない', async ({ page }) => {
+    const [list] = await rectsOf(page.locator('#expertise ul'))
+    const cards = await rectsOf(page.locator('#expertise li'))
+    expect(cards.length).toBe(5)
+    const [featured, ...others] = cards
+    const [upperRow, lowerRow] = [others.slice(0, 2), others.slice(2)]
+    expectFullRow(list, [featured], 16)
+    expectFullRow(list, upperRow, 16)
+    expectFullRow(list, lowerRow, 16)
+    expectAligned(featured.left, upperRow[0].left, '注目カードと左の列の左端')
+    expectAligned(featured.right, upperRow[1].right, '注目カードと右の列の右端')
+    expectStacked(featured, upperRow[0])
+    expectStacked(upperRow[0], lowerRow[0])
+
+    const featuredCard = page.locator('#expertise li').first()
+    const [icon] = await rectsOf(featuredCard.locator('svg'))
+    const [heading] = await rectsOf(featuredCard.getByRole('heading', { level: 3 }))
+    expectSideBySide(icon, heading)
+  })
+
+  test('Certifications は、どのグループも横一列に並び、バッジ付きのカードは縦に積まれる', async ({ page }) => {
+    const groups = page.locator('#certifications ul')
+    await expect(groups).toHaveCount(3)
+    for (const [index, { count, hasBadges, gap }] of [
+      { count: 2, hasBadges: false, gap: 12 },
+      { count: 3, hasBadges: true, gap: 16 },
+      { count: 3, hasBadges: true, gap: 16 },
+    ].entries()) {
+      const group = groups.nth(index)
+      const [list] = await rectsOf(group)
+      const cards = await rectsOf(group.locator('li'))
+      expect(cards.length).toBe(count)
+      expectFullRow(list, cards, gap)
+
+      const badges = await rectsOf(group.locator('li img'))
+      expect(badges.length).toBe(hasBadges ? count : 0)
+      if (!hasBadges) continue
+      const names = await rectsOf(group.locator('li > span > span:first-child'))
+      const dates = await rectsOf(group.locator('li time'))
+      expect(names.length).toBe(count)
+      expect(dates.length).toBe(count)
+      for (const [i, badge] of badges.entries()) {
+        expectAligned(badge.width, 64, `${names[i].name} のバッジの幅`)
+        expectAligned(badge.height, 64, `${names[i].name} のバッジの高さ`)
+        expectStacked(badge, names[i])
+        expectStacked(names[i], dates[i])
+        expectAligned(dates[i].bottom, dates[0].bottom, `${names[i].name} の取得日の下端`)
+      }
+    }
+  })
+
+  test('登壇は、日付、タイムラインの軸、タイトルが左から順に並ぶ', async ({ page }) => {
+    for (const { date, title, line, dot } of await timelineRects(page)) {
+      expectSideBySide(date, title)
+      expect(dot.left, `${title.name} の点の左端`).toBeGreaterThanOrEqual(date.right - roundingError)
+      expect(dot.right, `${title.name} の点の右端`).toBeLessThanOrEqual(title.left + roundingError)
+      expectAligned((dot.left + dot.right) / 2, (line.left + line.right) / 2, `${title.name} の点と縦線の中心`)
+    }
+  })
+
+  test('構成図の説明は、手順が複数ある流れだけを番号付きリストにする', async ({ page }) => {
+    const architecture = page.locator('#architecture')
+    for (const { name, steps } of [
+      { name: '閲覧の流れ', steps: 3 },
+      { name: 'デプロイの流れ', steps: 2 },
+      { name: 'インフラの管理', steps: 1 },
+    ]) {
+      const flow = architecture.getByRole('heading', { level: 4, name, exact: true }).locator('..')
+      await expect(flow.locator('ol'), `${name} の番号付きリスト`).toHaveCount(steps > 1 ? 1 : 0)
+      await expect(flow.locator('ol > li'), `${name} の手順`).toHaveCount(steps > 1 ? steps : 0)
+      await expect(flow.locator('p'), `${name} の段落`).toHaveCount(steps > 1 ? 0 : 1)
+    }
+  })
+
+  test('設計のポイントは、線で区切った 1 つのパネルで、見出しと解説が横に並ぶ', async ({ page }) => {
+    const panel = page.locator('#architecture ul')
+    await expect(panel).toHaveCount(1)
+    await expect(panel).toHaveCSS('background-color', 'rgb(242, 242, 242)')
+    await expect(panel).toHaveCSS('border-radius', '16px')
+
+    const borders = await panel.locator('> li').evaluateAll((rows) =>
+      rows.map((row) => {
+        const { borderTopWidth, borderBottomWidth } = getComputedStyle(row)
+        return { top: parseFloat(borderTopWidth), bottom: parseFloat(borderBottomWidth) }
+      }),
+    )
+    expect(borders.length).toBe(5)
+    // 線を前の行の下に引いても次の行の上に引いてもよいので、境目ごとに両方の太さを足して確かめる
+    const separators = borders.slice(1).map(({ top }, index) => borders[index].bottom + top)
+    expect(separators, '行の境目の線の太さ').toEqual([1, 1, 1, 1])
+    expect(borders[0].top, '最初の行の上の線').toBe(0)
+    expect(borders[borders.length - 1].bottom, '最後の行の下の線').toBe(0)
+
+    const headings = await rectsOf(panel.getByRole('heading', { level: 4 }))
+    const descriptions = await rectsOf(panel.locator('p'))
+    expect(headings.length).toBe(5)
+    expect(descriptions.length).toBe(5)
+    for (const [index, heading] of headings.entries()) expectSideBySide(heading, descriptions[index])
+  })
+})
+
 test.describe('動きを減らす設定', () => {
   test.use({ reducedMotion: 'reduce' })
 
@@ -374,7 +553,68 @@ test.describe('スマートフォン', () => {
     const nav = page.getByRole('navigation', { name: 'ページ内' })
     await expect(nav.getByRole('link', { name: 'About' })).toBeHidden()
     await expect(page.getByRole('button', { name: /モードに切り替える$/ })).toBeVisible()
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    expect(overflow).toBeLessThanOrEqual(0)
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
+  })
+
+  test.describe('レイアウト', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('見出しと本文、日付とタイトルは縦に積まれ、バッジ付きの資格は横に並ぶ', async ({ page }) => {
+      await gotoAndWaitForFonts(page)
+
+      const about = page.locator('#about')
+      const [aboutHeading] = await rectsOf(about.getByRole('heading', { level: 2, name: '自己紹介' }))
+      const [location] = await rectsOf(about.getByText('Hokkaido', { exact: true }))
+      const [paragraph] = await rectsOf(about.getByText(/^とある地方自治体/))
+      expectStacked(aboutHeading, location)
+      expectStacked(location, paragraph)
+
+      const badgeCards = page.locator('#certifications li').filter({ has: page.locator('img') })
+      const badges = await rectsOf(badgeCards.locator('img'))
+      const texts = await rectsOf(badgeCards.locator('> span'))
+      expect(badges.length).toBe(6)
+      expect(texts.length).toBe(6)
+      for (const [index, badge] of badges.entries()) expectSideBySide(badge, texts[index])
+
+      for (const { date, title, line, dot } of await timelineRects(page)) {
+        expectStacked(date, title)
+        expect(dot.right, `${title.name} の点の右端`).toBeLessThanOrEqual(date.left + roundingError)
+        expectAligned((dot.left + dot.right) / 2, (line.left + line.right) / 2, `${title.name} の点と縦線の中心`)
+      }
+
+      const panel = page.locator('#architecture ul')
+      const headings = await rectsOf(panel.getByRole('heading', { level: 4 }))
+      const descriptions = await rectsOf(panel.locator('p'))
+      expect(headings.length).toBe(5)
+      expect(descriptions.length).toBe(5)
+      for (const [index, heading] of headings.entries()) expectStacked(heading, descriptions[index])
+
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
+    })
+
+    test('幅 320px で文字を 1.5 倍にしても、資格のカードから文字がはみ出さない', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 })
+      await gotoAndWaitForFonts(page)
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '24px'
+      })
+      // 資格の名前が実際に拡大されていないと、はみ出しを確かめたことにならない
+      const names = page.locator('#certifications li > span > span:first-child')
+      await expect(names).toHaveCount(8)
+      for (const name of await names.all()) await expect(name).toHaveCSS('font-size', '24px')
+      const cards = await page.locator('#certifications li').evaluateAll((elements) =>
+        elements.map((element) => ({
+          name: element.textContent,
+          textOverflow: element.scrollWidth - element.clientWidth,
+          right: element.getBoundingClientRect().right,
+          listRight: element.parentElement?.getBoundingClientRect().right ?? NaN,
+        })),
+      )
+      expect(cards.length).toBe(8)
+      for (const { name, textOverflow, right, listRight } of cards) {
+        expect(textOverflow, `${name} の文字のはみ出し`).toBeLessThanOrEqual(0)
+        expect(right, `${name} のカードの右端`).toBeLessThanOrEqual(listRight + roundingError)
+      }
+    })
   })
 })

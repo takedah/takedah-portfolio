@@ -16,11 +16,11 @@ export function Projects() {
                 <span className="text-std-20B-150 transition-colors duration-150 ease-hover group-hover:text-primary group-active:text-primary-hover group-active:duration-100 group-active:ease-press">
                   {project.name}
                 </span>
-                <ExternalLink aria-hidden className="size-5 text-fg-muted" />
+                <ExternalLink aria-hidden className="size-5 shrink-0 text-fg-muted" />
               </span>
               <span className="mt-2 flex-1 text-fg-muted">{project.description}</span>
-              <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-std-16N-170 text-fg-muted">
-                <span>{project.language}</span>
+              <span className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-subtle pt-4 text-std-16N-170 text-fg-muted">
+                <span className="text-fg">{project.language}</span>
                 {project.forkOf && (
                   <span className="inline-flex items-center gap-1">
                     <GitFork aria-hidden className="size-4" />

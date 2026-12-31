@@ -17,7 +17,7 @@ export function Architecture() {
         >
           <img
             src={architectureUrl}
-            alt="このサイトの構成図。内容は図の下のリストで説明しています。"
+            alt="このサイトの構成図。内容は図の下の「構成図の説明」に書いています。"
             width={1052}
             height={600}
             className="h-auto w-full min-w-[720px]"
@@ -28,24 +28,30 @@ export function Architecture() {
       <h3 className="mt-12 text-std-20B-150">構成図の説明</h3>
       <div className="mt-4 grid gap-8 md:grid-cols-3">
         {flows.map((flow) => (
-          <div key={flow.title}>
+          <div key={flow.title} className="border-t border-line-subtle pt-4">
             <h4 className="text-std-17B-170">{flow.title}</h4>
-            <ol className="mt-2 list-decimal space-y-2 pl-6 text-fg-muted">
-              {flow.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+            {flow.steps.length > 1 ? (
+              <ol className="mt-2 list-decimal space-y-2 pl-6 text-fg-muted">
+                {flow.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-2 text-fg-muted">{flow.steps[0]}</p>
+            )}
           </div>
         ))}
       </div>
 
       <h3 className="mt-12 text-std-20B-150">設計のポイント</h3>
-      <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 divide-y divide-line-subtle rounded-16 border border-line-subtle bg-surface-raised">
         {designPoints.map(({ icon: Icon, title, description }) => (
-          <li key={title} className="rounded-16 border border-line-subtle bg-surface-raised p-6">
-            <Icon aria-hidden className="size-6 text-primary" />
-            <h4 className="mt-4 text-std-20B-150">{title}</h4>
-            <p className="mt-2 text-fg-muted">{description}</p>
+          <li key={title} className="p-6 md:grid md:grid-cols-12 md:items-start md:gap-8">
+            <div className="flex items-start gap-3 md:col-span-4">
+              <Icon aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
+              <h4 className="text-std-20B-150">{title}</h4>
+            </div>
+            <p className="mt-2 text-fg-muted md:col-span-8 md:mt-0">{description}</p>
           </li>
         ))}
       </ul>
