@@ -11,7 +11,10 @@ export function Certifications() {
             <h3 className="text-std-20B-150">{group.title}</h3>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {group.items.map((item) => (
-                <li key={item.name} className="flex items-center gap-4 rounded-12 border border-line px-5 py-4">
+                <li
+                  key={item.name}
+                  className="flex items-center gap-4 rounded-12 border border-line-subtle bg-surface-raised p-4"
+                >
                   {item.badge ? (
                     <img src={item.badge} alt="" width={64} height={64} loading="lazy" className="size-16 shrink-0" />
                   ) : (
@@ -21,7 +24,10 @@ export function Certifications() {
                     <span className="block text-std-16B-170">{item.name}</span>
                     {item.acquired && (
                       <span className="block text-fg-muted">
-                        取得日 <time dateTime={item.acquired}>{item.acquired}</time>
+                        取得日{' '}
+                        <time dateTime={item.acquired} className="tabular-nums">
+                          {item.acquired}
+                        </time>
                       </span>
                     )}
                   </span>

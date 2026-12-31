@@ -10,10 +10,12 @@ export function Projects() {
           <li key={project.name}>
             <a
               href={project.url}
-              className="group flex h-full flex-col rounded-16 border border-line bg-surface p-6 shadow-1 hover:border-primary"
+              className="group flex h-full min-h-11 min-w-11 flex-col rounded-16 border border-line bg-surface-card p-6 shadow-card transition-[border-color,box-shadow] duration-150 ease-hover hover:border-primary hover:shadow-card-hover focus-visible:transition-none active:border-primary-hover active:shadow-card active:duration-100 active:ease-press"
             >
               <span className="flex items-center justify-between gap-2">
-                <span className="text-std-20B-150 group-hover:text-primary">{project.name}</span>
+                <span className="text-std-20B-150 transition-colors duration-150 ease-hover group-hover:text-primary group-active:text-primary-hover group-active:duration-100 group-active:ease-press">
+                  {project.name}
+                </span>
                 <ExternalLink aria-hidden className="size-5 text-fg-muted" />
               </span>
               <span className="mt-2 flex-1 text-fg-muted">{project.description}</span>

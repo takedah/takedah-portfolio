@@ -24,72 +24,97 @@
   --color-key-1200: var(--color-red-1200);
 }
 
-/* 役割ごとの色。bg-surface、text-primary などのクラスで使う */
+/* 役割ごとの色、影、動きの曲線。bg-surface、shadow-card、ease-hover などのクラスで使う */
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-card: var(--surface-card);
+  --color-diagram-surface: var(--color-white); /* 構成図は白い背景が前提なので、ダークでも白のままにする */
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-subtle: var(--primary-subtle);
   --color-on-primary: var(--on-primary);
   --color-link: var(--link);
   --color-link-visited: var(--link-visited);
+
+  --shadow-card: var(--card-shadow);
+  --shadow-card-hover: var(--card-shadow-hover);
+
+  --ease-hover: cubic-bezier(0.2, 0, 0, 1);
+  --ease-press: ease-out; /* Tailwind の同じ名前のクラスは別の曲線なので、CSS のキーワードを指定する */
 }
 
-/* ライト（コントラスト比は背景に対する値） */
+/* ライト（コントラスト比は --surface に対する値） */
 :root {
   --surface: var(--color-white);
   --surface-raised: var(--color-solid-gray-50);
-  --fg: var(--color-solid-gray-800);          /* 12.6:1 */
+  --surface-card: var(--color-white);
+  --fg: var(--color-solid-gray-800);          /* 12.63:1 */
   --fg-muted: var(--color-solid-gray-600);    /* 5.74:1 */
-  --line: var(--color-solid-gray-420);        /* 3.03:1（カードの枠線） */
+  --line: var(--color-solid-gray-500);        /* 4.00:1（操作できる要素の輪郭） */
+  --line-subtle: var(--color-solid-gray-100); /* 操作の識別に使わない線 */
   --primary: var(--color-red-900);            /* 5.79:1 */
   --primary-hover: var(--color-red-1000);
   --primary-subtle: var(--color-red-50);
   --on-primary: var(--color-white);           /* Red-900 との比 5.79:1 */
   --link: var(--color-blue-1000);             /* 14.22:1 */
   --link-visited: var(--color-magenta-900);   /* 8.50:1 */
+  --card-shadow: var(--shadow-1);
+  --card-shadow-hover: var(--shadow-2);
   color-scheme: light;
 }
 
-/* ダーク：OS の設定がダークのとき（ユーザーがライトを選んだときを除く）と、ユーザーがダークを選んだときに使う */
+/*
+ * ダーク：OS の設定がダークのとき（ユーザーがライトを選んだときを除く）と、ユーザーがダークを選んだときに使う。
+ * どちらでも同じ見た目になるように、下の 2 つのブロックには同じ値を書く。
+ * 影の値を none にすると、複数の影を並べる shadow-* のクラスの中で box-shadow の宣言全体が無効になる
+ */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --surface: var(--color-solid-gray-900);
     --surface-raised: var(--color-solid-gray-800);
-    --fg: var(--color-solid-gray-50);         /* 15.8:1 */
-    --fg-muted: var(--color-solid-gray-420);  /* 5.74:1 */
-    --line: var(--color-solid-gray-600);      /* 3.03:1 */
+    --surface-card: var(--color-solid-gray-800);
+    --fg: var(--color-solid-gray-50);         /* 15.55:1 */
+    --fg-muted: var(--color-solid-gray-300);  /* 8.30:1（--surface-raised に対しては 6.03:1） */
+    --line: var(--color-solid-gray-500);      /* 4.35:1（--surface-raised に対しては 3.16:1） */
+    --line-subtle: var(--color-solid-gray-700);
     --primary: var(--color-red-400);          /* 6.51:1 */
     --primary-hover: var(--color-red-300);
     --primary-subtle: var(--color-red-1200);
     --on-primary: var(--color-solid-gray-900); /* Red-400 との比 6.51:1 */
     --link: var(--color-blue-300);            /* 8.76:1 */
     --link-visited: var(--color-magenta-300); /* 8.76:1 */
+    --card-shadow: 0 0 #0000;
+    --card-shadow-hover: 0 0 #0000;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --surface: var(--color-solid-gray-900);
   --surface-raised: var(--color-solid-gray-800);
+  --surface-card: var(--color-solid-gray-800);
   --fg: var(--color-solid-gray-50);
-  --fg-muted: var(--color-solid-gray-420);
-  --line: var(--color-solid-gray-600);
+  --fg-muted: var(--color-solid-gray-300);
+  --line: var(--color-solid-gray-500);
+  --line-subtle: var(--color-solid-gray-700);
   --primary: var(--color-red-400);
   --primary-hover: var(--color-red-300);
   --primary-subtle: var(--color-red-1200);
   --on-primary: var(--color-solid-gray-900);
   --link: var(--color-blue-300);
   --link-visited: var(--color-magenta-300);
+  --card-shadow: 0 0 #0000;
+  --card-shadow-hover: 0 0 #0000;
   color-scheme: dark;
 }
 
 /* ネットワークを思わせるドットの背景 */
 @utility bg-network {
-  background-image: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0);
+  background-image: radial-gradient(circle at 1px 1px, var(--line-subtle) 1px, transparent 0);
   background-size: 24px 24px;
 }
 
@@ -107,15 +132,18 @@
     @apply bg-surface text-fg font-sans text-std-16N-170;
   }
 
-  /* DADS のフォーカス表示：黒の外枠と、その内側の Yellow-300 の線。テーマによらず変えない */
-  :focus-visible {
-    outline: 4px solid var(--color-black);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-yellow-300);
-  }
-
   /* 本文中のリンクは DADS どおり青（未訪問）と紫（訪問済み） */
   a:where(.prose-link) {
     @apply text-link underline visited:text-link-visited;
   }
+}
+
+/*
+ * DADS のフォーカス表示：黒の外枠と、その内側の Yellow-300 の線。テーマによらず変えない。
+ * @layer の中に書くと、内側の線が shadow-* や ring-* のクラスの box-shadow で上書きされるので、@layer の外に置く
+ */
+:focus-visible {
+  outline: 4px solid var(--color-black);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-yellow-300);
 }

@@ -10,8 +10,8 @@ export function Expertise() {
             key={title}
             className={
               featured
-                ? 'rounded-16 border border-line bg-primary-subtle p-8 md:col-span-2 md:row-span-2'
-                : 'rounded-16 border border-line bg-surface p-6 shadow-1'
+                ? 'rounded-16 border border-line-subtle bg-primary-subtle p-8 md:col-span-2 md:row-span-2'
+                : 'rounded-16 border border-line-subtle bg-surface-raised p-6'
             }
           >
             <Icon aria-hidden className={featured ? 'size-10 text-primary' : 'size-6 text-primary'} />
